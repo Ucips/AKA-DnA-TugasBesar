@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DNA // MERGE SORT — Top-Down &amp; Bottom-Up</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23111111'/%3E%3Crect x='22' y='4' width='6' height='6' fill='%23ff6b1a'/%3E%3Ctext x='15' y='22' text-anchor='middle' fill='white' font-family='monospace' font-size='12' font-weight='bold'%3EDNA%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Top Architectural Nav Bar -->
+  <header class="top-nav">
+    <div class="nav-cell nav-brand">
+      <span class="brand-mark">AKA // DNA</span>
+      <span class="brand-sub">SORTING LAB</span>
+    </div>
+
+    <nav class="nav-cell nav-links" role="tablist" aria-label="Mode Aplikasi">
+      <button type="button" class="nav-mode-btn active" data-mode="main">
+        <span class="orange-dot"></span>Ringkasan &amp; Sort
+      </button>
+      <button type="button" class="nav-mode-btn" data-mode="lab">
+        <span class="orange-dot"></span>Visualisasi &amp; Benchmark
+      </button>
+    </nav>
+
+    <div class="nav-cell nav-actions">
+      <span id="datasetBadge" class="status-chip">MEMUAT DATASET...</span>
+      <button type="button" id="topRunBtn" class="btn-chamfer btn-orange">JALANKAN SORT</button>
+    </div>
+  </header>
+
+  <main class="arch-shell">
+    <!-- ==================== MODE 1: RINGKASAN & SORT ==================== -->
+    <section id="mode-main" class="mode-view">
+      <!-- Oversized Display Headline Strip -->
+      <div class="grid-row hero-title-row">
+        <div class="corner-mark tl"></div>
+        <div class="corner-mark tr"></div>
+        <div class="corner-mark bl"></div>
+        <div class="corner-mark br"></div>
+        <div class="hero-kicker">ANALISIS KOMPLEKSITAS ALGORITMA &bull; BIOINFORMATIKA LOKAL</div>
+        <h1 class="display-title">MERGE SORT SEKUENS</h1>
+      </div>
+
+      <!-- 3-Column Hero Architectural Grid (Matches Reference Layout) -->
+      <div class="grid-row hero-main-grid">
+        <!-- Left Column: Intro + Checkmarks + CTA -->
+        <div class="hero-left-col">
+          <div class="cell-block intro-cell">
+            <p class="intro-copy">
+              Mengurutkan sekuens <strong>DNA, RNA &amp; Protein</strong> berdasarkan panjang sekuens secara instan menggunakan dua pendekatan Merge Sort.
+            </p>
+            <button type="button" id="focusUploadBtn" class="btn-chamfer btn-orange">
+              UNGGAH / PILIH DATASET
+            </button>
+          </div>
+
+          <div class="cell-block checklist-cell">
+            <div class="section-bullet"><span class="orange-dot"></span>Kemampuan Sistem</div>
+            <ul class="tech-checklist">
+              <li><span class="check-icon">&#10003;</span> Rekursif (Top-Down)</li>
+              <li><span class="check-icon">&#10003;</span> Iteratif (Bottom-Up)</li>
+              <li><span class="check-icon">&#10003;</span> CSV, TSV, TXT, FASTA, JSON</li>
+              <li><span class="check-icon">&#10003;</span> Validasi Stabilitas Otomatis</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Center Column: Interactive DNA/Protein Pod -->
+        <div class="hero-center-pod">
+          <div class="pod-shell">
+            <div class="pod-cap-top">
+              <span class="pod-led"></span>
+              <span class="mono-tag">SEQ-SORTER // LIVE POD</span>
+              <span class="pod-led"></span>
+            </div>
+
+            <div class="pod-chamber">
+              <!-- Animated DNA Helix Header -->
+              <svg class="dna-helix-svg" viewBox="0 0 220 56" aria-hidden="true">
+                <path class="helix-strand strand-a" d="M10,28 Q35,6 60,28 T110,28 T160,28 T210,28" />
+                <path class="helix-strand strand-b" d="M10,28 Q35,50 60,28 T110,28 T160,28 T210,28" />
+                <line x1="35" y1="17" x2="35" y2="39" class="helix-rung" />
+                <line x1="85" y1="17" x2="85" y2="39" class="helix-rung" />
+                <line x1="135" y1="17" x2="135" y2="39" class="helix-rung" />
+                <line x1="185" y1="17" x2="185" y2="39" class="helix-rung" />
+              </svg>
+
+              <!-- Live Mini Sorting Bars inside the Pod -->
+              <div id="podMiniBars" class="pod-mini-bars" aria-label="Mini visualisasi urutan sekuens"></div>
+
+              <div class="pod-status-line">
+                <span id="podStatusText">SIAP MENGURUTKAN</span>
+                <span id="podOrderBadge" class="pod-badge">ASC</span>
+              </div>
+            </div>
+
+            <div class="pod-base">
+              <div class="pod-checker"></div>
+              <div class="pod-ring"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Dark Emblem + 01 / 02 Algorithm Comparison Cells -->
+        <div class="hero-right-col">
+          <div class="right-top-split">
+            <div class="emblem-cell">
+              <div class="dark-cube" title="DNA / Protein Dual Merge Sort">
+                <svg viewBox="0 0 64 64" width="54" height="54" aria-hidden="true">
+                  <rect x="24" y="8" width="16" height="48" rx="8" fill="#ffffff" transform="rotate(35 32 32)" />
+                  <rect x="24" y="8" width="16" height="48" rx="8" fill="#d4d4d4" transform="rotate(-35 32 32)" />
+                  <circle cx="32" cy="32" r="6" fill="#ff6b1a" />
+                </svg>
+              </div>
+            </div>
+            <div class="spec-meta-cell">
+              <div class="section-bullet"><span class="orange-dot"></span>Komparasi Langsung</div>
+              <p class="mono-note">Kedua varian dijalankan bersamaan pada dataset aktif untuk memastikan hasil stabil &amp; identik.</p>
+            </div>
+          </div>
+
+          <div class="algo-split-grid">
+            <!-- Cell 01: Top-Down -->
+            <article class="numbered-card">
+              <div class="card-index-row">
+                <span class="dot-dark"></span>
+                <span class="card-num">01</span>
+              </div>
+              <h3 class="algo-title">TOP-DOWN<br /><span>REKURSIF</span></h3>
+              <div class="mini-metrics">
+                <div><span>Waktu</span><strong id="tdTime">-</strong></div>
+                <div><span>Perbandingan</span><strong id="tdComparisons">-</strong></div>
+                <div><span>Penulisan</span><strong id="tdWrites">-</strong></div>
+                <div><span>Stack Maks</span><strong id="tdDepth">-</strong></div>
+              </div>
+              <details class="mini-code">
+                <summary>Pseudocode 01</summary>
+                <pre><code>sort(L, R):
+  if L &gt;= R: return
+  M = (L + R) &gt;&gt; 1
+  sort(L, M); sort(M+1, R)
+  merge(L, M, R)</code></pre>
+              </details>
+            </article>
+
+            <!-- Cell 02: Bottom-Up -->
+            <article class="numbered-card">
+              <div class="card-index-row">
+                <span class="dot-orange"></span>
+                <span class="card-num">02</span>
+              </div>
+              <h3 class="algo-title">BOTTOM-UP<br /><span>ITERATIF</span></h3>
+              <div class="mini-metrics">
+                <div><span>Waktu</span><strong id="buTime">-</strong></div>
+                <div><span>Perbandingan</span><strong id="buComparisons">-</strong></div>
+                <div><span>Penulisan</span><strong id="buWrites">-</strong></div>
+                <div><span>Pass / Stack</span><strong id="buPassesStack">-</strong></div>
+              </div>
+              <details class="mini-code">
+                <summary>Pseudocode 02</summary>
+                <pre><code>for w = 1; w &lt; n; w *= 2:
+  for L = 0; L &lt; n-w; L += 2*w:
+    M = L + w - 1
+    R = min(L+2*w-1, n-1)
+    merge(L, M, R)</code></pre>
+              </details>
+            </article>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4-Cell Spec Strip (Mirrors Partner Strip in Reference) -->
+      <div class="grid-row spec-strip">
+        <div class="spec-cell">
+          <span class="spec-label">TOTAL SEKUENS</span>
+          <strong class="spec-val" id="statTotalCount">-</strong>
+        </div>
+        <div class="spec-cell">
+          <span class="spec-label">PANJANG MIN / MAKS</span>
+          <strong class="spec-val" id="statMinMax">-</strong>
+        </div>
+        <div class="spec-cell">
+          <span class="spec-label">RATA-RATA PANJANG</span>
+          <strong class="spec-val" id="statAvgLen">-</strong>
+        </div>
+        <div class="spec-cell">
+          <span class="spec-label">JENIS TERDETEKSI</span>
+          <strong class="spec-val" id="statTypes">-</strong>
+        </div>
+      </div>
+
+      <!-- Straightforward Upload & Quick Controls Section -->
+      <section id="uploadSection" class="grid-row workflow-grid">
+        <div class="workflow-header">
+          <div>
+            <div class="section-bullet"><span class="orange-dot"></span>LANGKAH 01 — SUMBER DATA &amp; UNGGAH BERKAS</div>
+            <h2 class="section-heading">DATASET &amp; PENGATURAN CEPAT</h2>
+          </div>
+          <div class="quick-source-pills">
+            <button type="button" id="loadProteinSampleBtn" class="btn-outline-tech">Contoh Protein + DNA</button>
+            <button type="button" id="toggleManualBtn" class="btn-outline-tech">Tempel Teks Manual</button>
+          </div>
+        </div>
+
+        <div class="workflow-body">
+          <!-- Drag & Drop Upload Zone -->
+          <div id="dropZone" class="dropzone" tabindex="0" role="button" aria-label="Unggah berkas dataset DNA atau protein">
+            <input type="file" id="fileUploadInput" accept=".csv,.tsv,.txt,.fasta,.fa,.faa,.fna,.json" hidden />
+            <div class="dropzone-icon">&#8679;</div>
+            <div class="dropzone-text">
+              <strong>Seret &amp; lepas file dataset di sini, atau klik untuk memilih</strong>
+              <span>Mendukung <code>.csv</code>, <code>.tsv</code>, <code>.txt</code>, <code>.fasta/.fa</code>, dan <code>.json</code> — otomatis mendeteksi kolom &amp; langsung mengurutkan</span>
+            </div>
+          </div>
+
+          <!-- Straightforward 3-item main control row -->
+          <div class="main-controls-bar">
+            <label class="tech-field">
+              <span>DATASET SERVER (<code>data/</code>)</span>
+              <select id="serverFileSelect"></select>
+            </label>
+
+            <label class="tech-field">
+              <span>ARAH PENGURUTAN</span>
+              <select id="sortOrderSelect">
+                <option value="asc">Ascending (Terpendek &rarr; Terpanjang)</option>
+                <option value="desc">Descending (Terpanjang &rarr; Terpendek)</option>
+              </select>
+            </label>
+
+            <div class="control-cta-group">
+              <button type="button" id="runSortBtn" class="btn-chamfer btn-orange">JALANKAN ULANG</button>
+              <button type="button" id="toggleAdvancedBtn" class="btn-outline-tech">Opsi Lanjutan &#9662;</button>
+            </div>
+          </div>
+
+          <!-- Optional Column Mapper + Save to data/ bar (Shown for uploaded files) -->
+          <div id="uploadExtrasBar" class="upload-extras-bar" hidden>
+            <div class="extras-info">
+              <span class="orange-dot"></span>
+              <span id="uploadFormatLabel">File terunggah</span>
+            </div>
+            <div id="columnMapperGroup" class="column-mapper-group" hidden>
+              <label class="tech-field inline-compact">
+                <span>KOLOM SEKUENS</span>
+                <select id="seqColSelect"></select>
+              </label>
+              <label class="tech-field inline-compact">
+                <span>KOLOM LABEL/KELAS</span>
+                <select id="labelColSelect"></select>
+              </label>
+            </div>
+            <button type="button" id="saveToDataBtn" class="btn-outline-tech">Simpan ke folder <code>data/</code></button>
+          </div>
+
+          <!-- Optional Manual Input Drawer -->
+          <div id="manualDrawer" class="manual-drawer" hidden>
+            <label class="tech-field">
+              <span>TEMPEL SEKUENS (FASTA, CSV, TSV, atau satu sekuens per baris)</span>
+              <textarea id="manualSequenceInput" rows="4" placeholder=">Protein_Insulin&#10;MALWMRLLPLLALLALWGPDPAAAFVNQHLCGSHLVEALYLVCGERGFFYTPKT&#10;>DNA_Sample&#10;ATGCCCCAACTAAATACCGCCGTATGACCCACCATAATTACCCCCATACTC"></textarea>
+            </label>
+            <div class="drawer-actions">
+              <button type="button" id="parseManualBtn" class="btn-chamfer btn-dark">URUTKAN TEKS INI</button>
+            </div>
+          </div>
+
+          <!-- Collapsible Advanced Options (Class Filter & Sample N) -->
+          <div id="advancedDrawer" class="advanced-drawer" hidden>
+            <label class="tech-field">
+              <span>FILTER KELAS / LABEL</span>
+              <select id="classFilterSelect">
+                <option value="__all__">Semua Kelas</option>
+              </select>
+            </label>
+
+            <div class="tech-field grow-field">
+              <span>BATAS SAMPEL (N = <strong id="sampleSizeLabel">0</strong>)</span>
+              <div class="range-row">
+                <input type="range" id="sampleSizeSlider" min="1" max="100" value="100" />
+                <input type="number" id="sampleSizeInput" min="1" max="100" value="100" />
+                <button type="button" class="pill-btn" data-n="50">50</button>
+                <button type="button" class="pill-btn" data-n="500">500</button>
+                <button type="button" class="pill-btn" data-n="max">Semua</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Correctness Banner -->
+      <div id="correctnessBanner" class="grid-row status-banner">
+        Menunggu eksekusi pengurutan...
+      </div>
+
+      <!-- Sorted Sequence Result Table -->
+      <section class="grid-row table-section">
+        <div class="workflow-header">
+          <div>
+            <div class="section-bullet"><span class="orange-dot"></span>LANGKAH 02 — HASIL SEKUENS TERURUT</div>
+            <h2 class="section-heading">TABEL DATA SEKUENS</h2>
+            <p class="mono-note" id="tableSummaryText">Menampilkan hasil pengurutan terbaru.</p>
+          </div>
+          <div class="export-group">
+            <button type="button" id="exportTsvBtn" class="btn-outline-tech">Unduh TSV</button>
+            <button type="button" id="exportCsvBtn" class="btn-outline-tech">Unduh CSV</button>
+            <button type="button" id="exportJsonBtn" class="btn-outline-tech">Unduh JSON</button>
+          </div>
+        </div>
+
+        <div class="table-controls">
+          <input type="search" id="tableSearchInput" class="search-input" placeholder="Cari motif sekuens (mis. ATGCCC), kelas, jenis, atau #indeks..." />
+          <label class="tech-field inline-compact">
+            <span>BARIS / HALAMAN</span>
+            <select id="pageSizeSelect">
+              <option value="25" selected>25</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Peringkat</th>
+                <th>Idx Asal</th>
+                <th>Jenis</th>
+                <th>Kelas / Label</th>
+                <th>Panjang</th>
+                <th>GC% / Hidrofobik</th>
+                <th>Pratinjau Sekuens</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="sortedTableBody">
+              <tr>
+                <td colspan="8" class="empty-cell">Belum ada data terurut.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pagination-bar">
+          <span id="paginationInfo" class="mono-note">Halaman 1 dari 1</span>
+          <div class="export-group">
+            <button type="button" id="prevPageBtn" class="btn-outline-tech">&larr; Sebelumnya</button>
+            <button type="button" id="nextPageBtn" class="btn-outline-tech">Berikutnya &rarr;</button>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ==================== MODE 2: VISUALISASI & BENCHMARK ==================== -->
+    <section id="mode-lab" class="mode-view" hidden>
+      <!-- Visualizer Section -->
+      <section class="grid-row lab-section">
+        <div class="workflow-header">
+          <div>
+            <div class="section-bullet"><span class="orange-dot"></span>MODUL A — SIMULASI ALGORITMA</div>
+            <h2 class="section-heading">VISUALISASI LANGKAH DEMI LANGKAH</h2>
+            <p class="mono-note">Bandingkan cara Top-Down memecah rekursif vs Bottom-Up menggabungkan blok iteratif (width 1, 2, 4...).</p>
+          </div>
+          <div class="export-group">
+            <label class="tech-field inline-compact">
+              <span>JUMLAH BAR</span>
+              <select id="vizCountSelect">
+                <option value="8">8 sekuens</option>
+                <option value="12">12 sekuens</option>
+                <option value="16" selected>16 sekuens</option>
+                <option value="24">24 sekuens</option>
+              </select>
+            </label>
+            <button type="button" id="vizReloadBtn" class="btn-outline-tech">Acak Sampel</button>
+          </div>
+        </div>
+
+        <div class="viz-toolbar">
+          <div class="viz-buttons">
+            <button type="button" id="vizResetBtn" class="btn-outline-tech">Reset</button>
+            <button type="button" id="vizPrevBtn" class="btn-outline-tech">&larr; Mundur</button>
+            <button type="button" id="vizPlayBtn" class="btn-chamfer btn-orange">Putar</button>
+            <button type="button" id="vizNextBtn" class="btn-outline-tech">Maju &rarr;</button>
+          </div>
+          <div class="viz-meta">
+            <span id="vizStepCounter" class="step-badge">Langkah 1 / 1</span>
+            <label class="speed-control">
+              <span>KECEPATAN</span>
+              <input type="range" id="vizSpeedSlider" min="80" max="900" step="40" value="600" />
+            </label>
+          </div>
+        </div>
+
+        <div class="viz-legend">
+          <span><i class="swatch sw-default"></i>Belum aktif</span>
+          <span><i class="swatch sw-left"></i>Subarray Kiri</span>
+          <span><i class="swatch sw-right"></i>Subarray Kanan</span>
+          <span><i class="swatch sw-merged"></i>Hasil Merge</span>
+          <span><i class="swatch sw-done"></i>Terurut Penuh</span>
+        </div>
+
+        <div class="viz-lanes">
+          <div class="viz-lane">
+            <div class="viz-lane-header">
+              <h4>01 // MERGE SORT TOP-DOWN (REKURSIF)</h4>
+              <p id="vizTopStatus" class="viz-status">-</p>
+            </div>
+            <div id="vizTopBars" class="viz-bars-stage"></div>
+          </div>
+
+          <div class="viz-lane">
+            <div class="viz-lane-header">
+              <h4>02 // MERGE SORT BOTTOM-UP (ITERATIF)</h4>
+              <p id="vizBottomStatus" class="viz-status">-</p>
+            </div>
+            <div id="vizBottomBars" class="viz-bars-stage"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Benchmark Scaling Section -->
+      <section class="grid-row lab-section">
+        <div class="workflow-header">
+          <div>
+            <div class="section-bullet"><span class="orange-dot"></span>MODUL B — ANALISIS KOMPLEKSITAS</div>
+            <h2 class="section-heading">BENCHMARK SKALABILITAS T(N) &amp; C(N)</h2>
+            <p class="mono-note">Mengukur rata-rata waktu eksekusi dan jumlah perbandingan pada berbagai ukuran input N.</p>
+          </div>
+          <div class="export-group">
+            <label class="tech-field inline-compact">
+              <span>PENGULANGAN</span>
+              <select id="benchmarkTrialsSelect">
+                <option value="5">5x rata-rata</option>
+                <option value="10" selected>10x rata-rata</option>
+                <option value="25">25x rata-rata</option>
+              </select>
+            </label>
+            <button type="button" id="runBenchmarkBtn" class="btn-chamfer btn-orange">JALANKAN BENCHMARK</button>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="chart-box">
+            <div class="chart-title-row">
+              <h3>WAKTU EKSEKUSI T(n) (ms)</h3>
+              <div class="chart-legend">
+                <span><i class="dot dot-topdown"></i>Top-Down</span>
+                <span><i class="dot dot-bottomup"></i>Bottom-Up</span>
+              </div>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="timeChart" height="270"></canvas>
+              <div id="timeChartTooltip" class="chart-tooltip" hidden></div>
+            </div>
+          </div>
+
+          <div class="chart-box">
+            <div class="chart-title-row">
+              <h3>PERBANDINGAN C(n) vs n log₂ n</h3>
+              <div class="chart-legend">
+                <span><i class="dot dot-topdown"></i>Top-Down</span>
+                <span><i class="dot dot-bottomup"></i>Bottom-Up</span>
+                <span><i class="dot dot-theory"></i>n log₂ n</span>
+              </div>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="compChart" height="270"></canvas>
+              <div id="compChartTooltip" class="chart-tooltip" hidden></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Ukuran N</th>
+                <th>Top-Down (ms)</th>
+                <th>Bottom-Up (ms)</th>
+                <th>Perbandingan Top-Down</th>
+                <th>Perbandingan Bottom-Up</th>
+                <th>Stack Rekursif</th>
+                <th>Pass Iteratif</th>
+                <th>n log₂ n</th>
+              </tr>
+            </thead>
+            <tbody id="benchmarkTableBody">
+              <tr>
+                <td colspan="8" class="empty-cell">Klik "JALANKAN BENCHMARK" untuk menghasilkan tabel analisis.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <!-- Sequence Detail Modal -->
+  <div id="sequenceModal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="modalTitle">Detail Sekuens</h3>
+          <p id="modalSubtitle" class="mono-note"></p>
+        </div>
+        <button type="button" id="closeModalBtn" class="btn-outline-tech">Tutup</button>
+      </div>
+      <div id="modalComposition" class="composition-grid"></div>
+      <div class="modal-seq-box">
+        <div class="spec-label">SEKUENS LENGKAP</div>
+        <div id="modalSequenceContent" class="sequence-viewer"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/mergeSort.js"></script>
+  <script src="/js/sequenceParser.js"></script>
+  <script src="/js/chart.js"></script>
+  <script src="/js/visualizer.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
