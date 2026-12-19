@@ -33,6 +33,8 @@
       merges: 0,
       recursiveCalls: 0,
       maxStackDepth: 0,
+      auxSize: n,
+      totalSpaceUnits: n,
       passes: 0,
       durationMs: 0,
     };
@@ -139,6 +141,7 @@
     }
 
     metrics.durationMs = performance.now() - t0;
+    metrics.totalSpaceUnits = metrics.auxSize + metrics.maxStackDepth;
 
     if (recordSteps && n > 0) {
       steps.push({
@@ -174,6 +177,8 @@
       merges: 0,
       recursiveCalls: 0,
       maxStackDepth: 0,
+      auxSize: n,
+      totalSpaceUnits: n,
       passes: 0,
       durationMs: 0,
     };
@@ -269,6 +274,7 @@
     }
 
     metrics.durationMs = performance.now() - t0;
+    metrics.totalSpaceUnits = metrics.auxSize + metrics.maxStackDepth;
 
     if (recordSteps && n > 0) {
       steps.push({

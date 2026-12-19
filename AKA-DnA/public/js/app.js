@@ -1,5 +1,7 @@
 /**
- * Main controller for DNA/Protein Merge Sort Web App (Architectural Grid Edition).
+ * Main controller for DNA/Protein Merge Sort Web App.
+ * Guided flow: 01 Concept -> 02 Highlighted Input -> 03 Simulation -> 04 Zoomable Results & Conclusion.
+ * Does NOT auto-run sorting on initial page load; waits for user action ("MULAI SORTING").
  */
 
 (function () {
@@ -17,7 +19,7 @@
     buildRecordsFromTable,
     summarizeRecords,
   } = window.SequenceParser;
-  const { drawLineChart, attachChartTooltip } = window.ComplexityChart;
+  const { drawLineChart, attachChartInteractions } = window.ComplexityChart;
 
   const MIXED_PROTEIN_DNA_SAMPLE = `>Protein_Human_Insulin
 MALWMRLLPLLALLALWGPDPAAAFVNQHLCGSHLVEALYLVCGERGFFYTPKT
@@ -46,41 +48,23 @@ MKALIVLGLVLLSVTVQGKVFERCELARTLKRLGMDGYRGISLANWMCLAKWESGYNTRATNYNAGDRSTDYGIFQINSR
     sortedRecords: [],
     sourceLabel: "",
     ascending: true,
+    hasExecuted: false,
     benchmarkPoints: [],
     currentPage: 1,
     pageSize: 25,
     searchQuery: "",
-    uploadedRaw: null, // { filename, rawText, meta }
+    uploadedRaw: null,
   };
 
   const dom = {
     datasetBadge: document.getElementById("datasetBadge"),
-    navModeBtns: document.querySelectorAll(".nav-mode-btn[data-mode]"),
-    modeViews: {
-      main: document.getElementById("mode-main"),
-      lab: document.getElementById("mode-lab"),
-    },
-    topRunBtn: document.getElementById("topRunBtn"),
-    focusUploadBtn: document.getElementById("focusUploadBtn"),
-    uploadSection: document.getElementById("uploadSection"),
-
     podMiniBars: document.getElementById("podMiniBars"),
     podStatusText: document.getElementById("podStatusText"),
     podOrderBadge: document.getElementById("podOrderBadge"),
 
-    tdTime: document.getElementById("tdTime"),
-    tdComparisons: document.getElementById("tdComparisons"),
-    tdWrites: document.getElementById("tdWrites"),
-    tdDepth: document.getElementById("tdDepth"),
-
-    buTime: document.getElementById("buTime"),
-    buComparisons: document.getElementById("buComparisons"),
-    buWrites: document.getElementById("buWrites"),
-    buPassesStack: document.getElementById("buPassesStack"),
-
+    activeSourceName: document.getElementById("activeSourceName"),
     statTotalCount: document.getElementById("statTotalCount"),
     statMinMax: document.getElementById("statMinMax"),
-    statAvgLen: document.getElementById("statAvgLen"),
     statTypes: document.getElementById("statTypes"),
 
     dropZone: document.getElementById("dropZone"),
@@ -110,18 +94,10 @@ MKALIVLGLVLLSVTVQGKVFERCELARTLKRLGMDGYRGISLANWMCLAKWESGYNTRATNYNAGDRSTDYGIFQINSR
     sampleSizeInput: document.getElementById("sampleSizeInput"),
     presetBtns: document.querySelectorAll(".pill-btn[data-n]"),
 
-    correctnessBanner: document.getElementById("correctnessBanner"),
-
-    tableSummaryText: document.getElementById("tableSummaryText"),
-    tableSearchInput: document.getElementById("tableSearchInput"),
-    pageSizeSelect: document.getElementById("pageSizeSelect"),
-    sortedTableBody: document.getElementById("sortedTableBody"),
-    paginationInfo: document.getElementById("paginationInfo"),
-    prevPageBtn: document.getElementById("prevPageBtn"),
-    nextPageBtn: document.getElementById("nextPageBtn"),
-    exportTsvBtn: document.getElementById("exportTsvBtn"),
-    exportCsvBtn: document.getElementById("exportCsvBtn"),
-    exportJsonBtn: document.getElementById("exportJsonBtn"),
+    simWaitingGate: document.getElementById("simWaitingGate"),
+    simContent: document.getElementById("simContent"),
+    resultsWaitingGate: document.getElementById("resultsWaitingGate"),
+    resultsContent: document.getElementById("resultsContent"),
 
     vizCountSelect: document.getElementById("vizCountSelect"),
     vizReloadBtn: document.getElementById("vizReloadBtn"),
@@ -136,13 +112,62 @@ MKALIVLGLVLLSVTVQGKVFERCELARTLKRLGMDGYRGISLANWMCLAKWESGYNTRATNYNAGDRSTDYGIFQINSR
     vizBottomBars: document.getElementById("vizBottomBars"),
     vizBottomStatus: document.getElementById("vizBottomStatus"),
 
+    correctnessBanner: document.getElementById("correctnessBanner"),
+    tdTime: document.getElementById("tdTime"),
+    tdComparisons: document.getElementById("tdComparisons"),
+    tdWrites: document.getElementById("tdWrites"),
+    tdMerges: document.getElementById("tdMerges"),
+    tdCalls: document.getElementById("tdCalls"),
+    tdDepth: document.getElementById("tdDepth"),
+    tdAux: document.getElementById("tdAux"),
+    tdTotalSpace: document.getElementById("tdTotalSpace"),
+
+    buTime: document.getElementById("buTime"),
+    buComparisons: document.getElementById("buComparisons"),
+    buWrites: document.getElementById("buWrites"),
+    buMerges: document.getElementById("buMerges"),
+    buPasses: document.getElementById("buPasses"),
+    buDepth: document.getElementById("buDepth"),
+    buAux: document.getElementById("buAux"),
+    buTotalSpace: document.getElementById("buTotalSpace"),
+
     benchmarkTrialsSelect: document.getElementById("benchmarkTrialsSelect"),
     runBenchmarkBtn: document.getElementById("runBenchmarkBtn"),
+
     timeChart: document.getElementById("timeChart"),
     timeChartTooltip: document.getElementById("timeChartTooltip"),
-    compChart: document.getElementById("compChart"),
-    compChartTooltip: document.getElementById("compChartTooltip"),
+    timeZoomBadge: document.getElementById("timeZoomBadge"),
+    timePanLeftBtn: document.getElementById("timePanLeftBtn"),
+    timePanRightBtn: document.getElementById("timePanRightBtn"),
+    timeZoomOutBtn: document.getElementById("timeZoomOutBtn"),
+    timeZoomInBtn: document.getElementById("timeZoomInBtn"),
+    timeResetBtn: document.getElementById("timeResetBtn"),
+
+    spaceMetricSelect: document.getElementById("spaceMetricSelect"),
+    spaceChartHeading: document.getElementById("spaceChartHeading"),
+    spaceChartLegend: document.getElementById("spaceChartLegend"),
+    spaceChart: document.getElementById("spaceChart"),
+    spaceChartTooltip: document.getElementById("spaceChartTooltip"),
+    spaceZoomBadge: document.getElementById("spaceZoomBadge"),
+    spacePanLeftBtn: document.getElementById("spacePanLeftBtn"),
+    spacePanRightBtn: document.getElementById("spacePanRightBtn"),
+    spaceZoomOutBtn: document.getElementById("spaceZoomOutBtn"),
+    spaceZoomInBtn: document.getElementById("spaceZoomInBtn"),
+    spaceResetBtn: document.getElementById("spaceResetBtn"),
+
     benchmarkTableBody: document.getElementById("benchmarkTableBody"),
+    conclusionText: document.getElementById("conclusionText"),
+
+    tableSummaryText: document.getElementById("tableSummaryText"),
+    tableSearchInput: document.getElementById("tableSearchInput"),
+    pageSizeSelect: document.getElementById("pageSizeSelect"),
+    sortedTableBody: document.getElementById("sortedTableBody"),
+    paginationInfo: document.getElementById("paginationInfo"),
+    prevPageBtn: document.getElementById("prevPageBtn"),
+    nextPageBtn: document.getElementById("nextPageBtn"),
+    exportTsvBtn: document.getElementById("exportTsvBtn"),
+    exportCsvBtn: document.getElementById("exportCsvBtn"),
+    exportJsonBtn: document.getElementById("exportJsonBtn"),
 
     sequenceModal: document.getElementById("sequenceModal"),
     closeModalBtn: document.getElementById("closeModalBtn"),
@@ -190,40 +215,44 @@ MKALIVLGLVLLSVTVQGKVFERCELARTLKRLGMDGYRGISLANWMCLAKWESGYNTRATNYNAGDRSTDYGIFQINSR
 
   function setStatusBadge(text, mode = "ready") {
     dom.datasetBadge.textContent = text;
-    dom.datasetBadge.className = `status-chip ${mode === "error" ? "is-error" : "is-ready"}`;
+    dom.datasetBadge.className = `status-chip is-${mode}`;
   }
 
-  function switchMode(modeName) {
-    dom.navModeBtns.forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.mode === modeName);
-    });
-    Object.entries(dom.modeViews).forEach(([key, view]) => {
-      view.hidden = key !== modeName;
-    });
-    if (modeName === "lab") {
-      renderCharts();
-    }
-  }
-
-  function animatePodBars(unsortedSlice, sortedSlice, ascending) {
+  function renderPodIdle(records) {
     const stage = dom.podMiniBars;
     if (!stage) return;
-
-    const previewCount = Math.min(18, sortedSlice.length);
-    if (previewCount === 0) {
+    const sample = records.slice(0, 18);
+    if (sample.length === 0) {
       stage.innerHTML = "";
       dom.podStatusText.textContent = "MENUNGGU DATA";
+      dom.podOrderBadge.textContent = "IDLE";
       return;
     }
+    const maxLen = Math.max(1, ...sample.map((r) => r.length));
+    stage.innerHTML = "";
+    sample.forEach((item, idx) => {
+      const bar = document.createElement("div");
+      bar.className = `pod-bar ${idx % 4 === 0 ? "is-accent" : ""}`;
+      bar.style.height = `${Math.max(14, Math.round((item.length / maxLen) * 100))}%`;
+      stage.appendChild(bar);
+    });
+    dom.podStatusText.textContent = `${formatInt(records.length)} SEKUENS SIAP`;
+    dom.podOrderBadge.textContent = "SIAP";
+  }
 
-    const before = unsortedSlice.slice(0, previewCount);
-    const after = sortedSlice.slice(0, previewCount);
+  function animatePodSorted(unsortedSlice, sortedSlice, ascending) {
+    const stage = dom.podMiniBars;
+    if (!stage) return;
+    const count = Math.min(18, sortedSlice.length);
+    if (count === 0) return;
+
+    const before = unsortedSlice.slice(0, count);
+    const after = sortedSlice.slice(0, count);
     const maxLen = Math.max(1, ...after.map((r) => r.length), ...before.map((r) => r.length));
 
     dom.podOrderBadge.textContent = ascending ? "ASC" : "DESC";
-    dom.podStatusText.textContent = `SORTING ${formatInt(sortedSlice.length)} SEKUENS...`;
+    dom.podStatusText.textContent = `MENGURUTKAN ${formatInt(sortedSlice.length)}...`;
 
-    // Render unsorted heights briefly, then transition smoothly to sorted heights
     stage.innerHTML = "";
     const bars = before.map((item, idx) => {
       const bar = document.createElement("div");
@@ -236,14 +265,31 @@ MKALIVLGLVLLSVTVQGKVFERCELARTLKRLGMDGYRGISLANWMCLAKWESGYNTRATNYNAGDRSTDYGIFQINSR
     requestAnimationFrame(() => {
       setTimeout(() => {
         bars.forEach((bar, idx) => {
-          const targetItem = after[idx];
-          if (!targetItem) return;
-          bar.style.height = `${Math.max(14, Math.round((targetItem.length / maxLen) * 100))}%`;
-          bar.title = `#${targetItem.index} (${targetItem.length} bp/aa)`;
+          const item = after[idx];
+          if (!item) return;
+          bar.style.height = `${Math.max(14, Math.round((item.length / maxLen) * 100))}%`;
         });
         dom.podStatusText.textContent = `TERURUT // ${formatInt(sortedSlice.length)} SEKUENS`;
-      }, 120);
+      }, 100);
     });
+  }
+
+  function lockSimulationAndResults(reasonText) {
+    state.hasExecuted = false;
+    state.sortedRecords = [];
+    state.benchmarkPoints = [];
+    visualizer.stop();
+
+    dom.simWaitingGate.hidden = false;
+    dom.simContent.hidden = true;
+    dom.vizReloadBtn.disabled = true;
+
+    dom.resultsWaitingGate.hidden = false;
+    dom.resultsContent.hidden = true;
+
+    if (reasonText) {
+      setStatusBadge(reasonText, "ready");
+    }
   }
 
   function applyDataset(records, label, uploadInfo = null) {
@@ -251,7 +297,6 @@ MKALIVLGLVLLSVTVQGKVFERCELARTLKRLGMDGYRGISLANWMCLAKWESGYNTRATNYNAGDRSTDYGIFQINSR
     state.sourceLabel = label;
     state.uploadedRaw = uploadInfo;
 
-    // Configure optional upload bar (column mapper + save button)
     if (uploadInfo) {
       dom.uploadExtrasBar.hidden = false;
       dom.uploadFormatLabel.textContent = `${uploadInfo.filename} (${uploadInfo.meta.format} • ${formatInt(
@@ -287,12 +332,10 @@ MKALIVLGLVLLSVTVQGKVFERCELARTLKRLGMDGYRGISLANWMCLAKWESGYNTRATNYNAGDRSTDYGIFQINSR
     }
 
     const summary = summarizeRecords(records);
+    dom.activeSourceName.textContent = label;
     dom.statTotalCount.textContent = formatInt(summary.count);
     dom.statMinMax.textContent =
       summary.count > 0 ? `${formatInt(summary.minLength)} / ${formatInt(summary.maxLength)}` : "-";
-    dom.statAvgLen.textContent =
-      summary.count > 0 ? `${summary.avgLength.toFixed(1)} bp/aa` : "-";
-
     const typeEntries = Object.entries(summary.types).map(([t, c]) => `${t} (${c})`);
     dom.statTypes.textContent = typeEntries.join(", ") || "-";
 
@@ -304,8 +347,10 @@ MKALIVLGLVLLSVTVQGKVFERCELARTLKRLGMDGYRGISLANWMCLAKWESGYNTRATNYNAGDRSTDYGIFQINSR
       dom.classFilterSelect.appendChild(opt);
     }
 
-    setStatusBadge(`${label} (${formatInt(records.length)})`, "ready");
     updateFilteredPool(true);
+    renderPodIdle(state.filteredRecords);
+    // Do NOT auto-run sorting — wait for user to click MULAI SORTING!
+    lockSimulationAndResults(`SIAP: ${label} (${formatInt(records.length)})`);
   }
 
   function updateFilteredPool(resetSampleToMax = false) {
@@ -327,10 +372,6 @@ MKALIVLGLVLLSVTVQGKVFERCELARTLKRLGMDGYRGISLANWMCLAKWESGYNTRATNYNAGDRSTDYGIFQINSR
       currentN = maxN;
     }
     setSampleSize(currentN);
-
-    runSortingComparison();
-    refreshVisualizerSample(false);
-    runScalingBenchmark();
   }
 
   function setSampleSize(n) {
@@ -341,23 +382,28 @@ MKALIVLGLVLLSVTVQGKVFERCELARTLKRLGMDGYRGISLANWMCLAKWESGYNTRATNYNAGDRSTDYGIFQINSR
     dom.sampleSizeLabel.textContent = formatInt(clamped);
   }
 
-  function runSortingComparison() {
+  function executeSortingWorkflow(shouldScroll = false) {
     const n = Math.min(
       state.filteredRecords.length,
       Math.max(1, Number(dom.sampleSizeInput.value) || state.filteredRecords.length)
     );
-    const ascending = dom.sortOrderSelect.value === "asc";
-    state.ascending = ascending;
-
-    const subset = state.filteredRecords.slice(0, n);
-    if (subset.length === 0) {
-      state.sortedRecords = [];
-      dom.correctnessBanner.className = "grid-row status-banner is-error";
-      dom.correctnessBanner.textContent = "Tidak ada sekuens yang cocok dengan filter.";
-      renderSortedTable();
+    if (n === 0) {
+      alert("Tidak ada sekuens yang tersedia untuk diurutkan.");
       return;
     }
 
+    const ascending = dom.sortOrderSelect.value === "asc";
+    state.ascending = ascending;
+    state.hasExecuted = true;
+
+    dom.simWaitingGate.hidden = true;
+    dom.simContent.hidden = false;
+    dom.vizReloadBtn.disabled = false;
+
+    dom.resultsWaitingGate.hidden = true;
+    dom.resultsContent.hidden = false;
+
+    const subset = state.filteredRecords.slice(0, n);
     const tdResult = mergeSortTopDown(subset, { ascending });
     const buResult = mergeSortBottomUp(subset, { ascending });
 
@@ -378,29 +424,73 @@ MKALIVLGLVLLSVTVQGKVFERCELARTLKRLGMDGYRGISLANWMCLAKWESGYNTRATNYNAGDRSTDYGIFQINSR
     state.currentPage = 1;
 
     if (tdSortedOk && buSortedOk && identicalOk) {
-      dom.correctnessBanner.className = "grid-row status-banner is-success";
+      dom.correctnessBanner.className = "status-banner is-success";
       dom.correctnessBanner.textContent = `✓ VALIDASI SUKSES (N = ${formatInt(
         n
       )}): Top-Down dan Bottom-Up sama-sama terurut ${
         ascending ? "ascending" : "descending"
       } dan menghasilkan urutan stabil yang identik.`;
+      setStatusBadge(`TERURUT (${formatInt(n)} SEKUENS)`, "done");
     } else {
-      dom.correctnessBanner.className = "grid-row status-banner is-error";
+      dom.correctnessBanner.className = "status-banner is-error";
       dom.correctnessBanner.textContent = "Peringatan: Ditemukan ketidaksesuaian pada hasil pengurutan!";
+      setStatusBadge("VALIDASI GAGAL", "error");
     }
 
     dom.tdTime.textContent = formatMs(tdAvgMs);
     dom.tdComparisons.textContent = formatInt(tdResult.metrics.comparisons);
     dom.tdWrites.textContent = formatInt(tdResult.metrics.writes);
-    dom.tdDepth.textContent = `${tdResult.metrics.maxStackDepth} (O(log n))`;
+    dom.tdMerges.textContent = formatInt(tdResult.metrics.merges);
+    dom.tdCalls.textContent = formatInt(tdResult.metrics.recursiveCalls);
+    dom.tdDepth.textContent = `${tdResult.metrics.maxStackDepth} frame`;
+    dom.tdAux.textContent = `${formatInt(tdResult.metrics.auxSize)} slot`;
+    dom.tdTotalSpace.textContent = `${formatInt(tdResult.metrics.totalSpaceUnits)} unit`;
 
     dom.buTime.textContent = formatMs(buAvgMs);
     dom.buComparisons.textContent = formatInt(buResult.metrics.comparisons);
     dom.buWrites.textContent = formatInt(buResult.metrics.writes);
-    dom.buPassesStack.textContent = `${formatInt(buResult.metrics.passes)} / 0`;
+    dom.buMerges.textContent = formatInt(buResult.metrics.merges);
+    dom.buPasses.textContent = `${formatInt(buResult.metrics.passes)} pass`;
+    dom.buDepth.textContent = "0 (O(1))";
+    dom.buAux.textContent = `${formatInt(buResult.metrics.auxSize)} slot`;
+    dom.buTotalSpace.textContent = `${formatInt(buResult.metrics.totalSpaceUnits)} unit`;
 
-    animatePodBars(subset, buResult.sorted, ascending);
+    animatePodSorted(subset, buResult.sorted, ascending);
+    refreshVisualizerSample(false);
+    runScalingBenchmark(true);
+    renderConclusion(n, tdAvgMs, buAvgMs, tdResult.metrics, buResult.metrics);
     renderSortedTable();
+
+    if (shouldScroll) {
+      document.getElementById("sec-simulation").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
+  function renderConclusion(n, tdMs, buMs, tdM, buM) {
+    const faster = buMs <= tdMs ? "Merge Sort Iteratif (Bottom-Up)" : "Merge Sort Rekursif (Top-Down)";
+    const diffMs = Math.abs(tdMs - buMs);
+    const stackSaved = tdM.maxStackDepth;
+
+    dom.conclusionText.innerHTML = `
+      <p>
+        <strong>1. Kompleksitas Waktu — &Theta;(n log n):</strong>
+        Pada <strong>N = ${formatInt(n)}</strong> sekuens dari <code>${escapeHtml(state.sourceLabel)}</code>,
+        <strong>${faster}</strong> tercatat lebih cepat dengan selisih rata-rata <code>${formatMs(diffMs)}</code>
+        (Top-Down: <code>${formatMs(tdMs)}</code> dengan ${formatInt(tdM.comparisons)} perbandingan;
+        Bottom-Up: <code>${formatMs(buMs)}</code> dengan ${formatInt(buM.comparisons)} perbandingan).
+        Keduanya konsisten mengikuti pertumbuhan asimtotik <em>O(n log n)</em>.
+      </p>
+      <p>
+        <strong>2. Kompleksitas Ruang (Space) — O(n + log n) vs O(n + 1):</strong>
+        Kedua algoritma menggunakan array bantu (<em>auxiliary buffer</em>) sebesar <code>${formatInt(n)}</code> slot untuk proses <em>merge</em>.
+        Namun, versi <strong>Top-Down</strong> memakai <strong>${stackSaved} frame</strong> <em>call stack</em> rekursif (<em>O(log n)</em>),
+        sedangkan versi <strong>Bottom-Up</strong> berjalan secara iteratif dalam ${buM.passes} <em>pass</em> dengan <strong>0 frame rekursif</strong> (<em>O(1)</em> ruang ekstra di luar array bantu), sehingga lebih aman dari risiko <em>stack overflow</em> pada dataset masif.
+      </p>
+      <p>
+        <strong>3. Kestabilan (Stability):</strong>
+        Kedua algoritma mempertahankan urutan relatif sekuens yang memiliki panjang identik dan menghasilkan daftar terurut yang 100% sama.
+      </p>
+    `;
   }
 
   function buildBenchmarkSizes(maxN) {
@@ -421,11 +511,12 @@ MKALIVLGLVLLSVTVQGKVFERCELARTLKRLGMDGYRGISLANWMCLAKWESGYNTRATNYNAGDRSTDYGIFQINSR
     return unique;
   }
 
-  function runScalingBenchmark() {
+  function runScalingBenchmark(resetZoom = false) {
+    if (!state.hasExecuted) return;
     const pool = state.filteredRecords;
     if (!pool || pool.length === 0) {
       state.benchmarkPoints = [];
-      renderCharts();
+      renderCharts(resetZoom);
       renderBenchmarkTable();
       return;
     }
@@ -462,43 +553,91 @@ MKALIVLGLVLLSVTVQGKVFERCELARTLKRLGMDGYRGISLANWMCLAKWESGYNTRATNYNAGDRSTDYGIFQINSR
         n,
         tdMs,
         buMs,
+        tdSpace: lastTd.metrics.totalSpaceUnits,
+        buSpace: lastBu.metrics.totalSpaceUnits,
+        tdDepth: lastTd.metrics.maxStackDepth,
+        buStack: 0,
         tdComp: lastTd.metrics.comparisons,
         buComp: lastBu.metrics.comparisons,
-        tdDepth: lastTd.metrics.maxStackDepth,
         buPasses: lastBu.metrics.passes,
         nLogN: n > 1 ? n * Math.log2(n) : 0,
       });
     }
 
     state.benchmarkPoints = points;
-    renderCharts();
+    renderCharts(resetZoom);
     renderBenchmarkTable();
   }
 
-  function renderCharts() {
-    drawLineChart(dom.timeChart, {
-      points: state.benchmarkPoints,
-      xLabel: "Ukuran Input N (jumlah sekuens)",
-      formatY: (v) => `${v.toFixed(3)} ms`,
-      series: [
-        { key: "tdMs", label: "Top-Down (Rekursif)", color: "#111111" },
-        { key: "buMs", label: "Bottom-Up (Iteratif)", color: "#ff6b1a" },
-      ],
-    });
+  function renderCharts(resetZoom = false) {
+    drawLineChart(
+      dom.timeChart,
+      {
+        points: state.benchmarkPoints,
+        xLabel: "Ukuran Input N (jumlah sekuens)",
+        formatY: (v) => `${v.toFixed(3)} ms`,
+        series: [
+          { key: "tdMs", label: "Top-Down (Rekursif)", color: "#111111" },
+          { key: "buMs", label: "Bottom-Up (Iteratif)", color: "#ff6b1a" },
+        ],
+      },
+      resetZoom
+    );
 
-    drawLineChart(dom.compChart, {
-      points: state.benchmarkPoints,
-      xLabel: "Ukuran Input N (jumlah sekuens)",
-      formatY: (v) => Math.round(v).toLocaleString("id-ID"),
-      series: [
-        { key: "tdComp", label: "Perbandingan Top-Down", color: "#111111" },
-        { key: "buComp", label: "Perbandingan Bottom-Up", color: "#ff6b1a" },
-        { key: "nLogN", label: "Referensi n log₂ n", color: "#1d4ed8", dashed: true },
-      ],
-    });
-
-    attachChartTooltip(dom.timeChart, dom.timeChartTooltip);
-    attachChartTooltip(dom.compChart, dom.compChartTooltip);
+    const spaceMode = dom.spaceMetricSelect.value;
+    if (spaceMode === "stackDepth") {
+      dom.spaceChartHeading.textContent = "2. KEDALAMAN CALL STACK (O(log n) vs O(1))";
+      dom.spaceChartLegend.innerHTML =
+        '<span><i class="dot dot-topdown"></i>Top-Down (Frame Rekursif)</span><span><i class="dot dot-bottomup"></i>Bottom-Up (0 Frame)</span>';
+      drawLineChart(
+        dom.spaceChart,
+        {
+          points: state.benchmarkPoints,
+          xLabel: "Ukuran Input N (jumlah sekuens)",
+          formatY: (v) => `${Math.round(v)} frame`,
+          series: [
+            { key: "tdDepth", label: "Stack Top-Down", color: "#111111" },
+            { key: "buStack", label: "Stack Bottom-Up", color: "#ff6b1a" },
+          ],
+        },
+        resetZoom
+      );
+    } else if (spaceMode === "comparisons") {
+      dom.spaceChartHeading.textContent = "2. PERBANDINGAN C(n) vs KURVA n log₂ n";
+      dom.spaceChartLegend.innerHTML =
+        '<span><i class="dot dot-topdown"></i>Top-Down</span><span><i class="dot dot-bottomup"></i>Bottom-Up</span><span><i class="dot dot-theory"></i>n log₂ n</span>';
+      drawLineChart(
+        dom.spaceChart,
+        {
+          points: state.benchmarkPoints,
+          xLabel: "Ukuran Input N (jumlah sekuens)",
+          formatY: (v) => Math.round(v).toLocaleString("id-ID"),
+          series: [
+            { key: "tdComp", label: "Top-Down C(n)", color: "#111111" },
+            { key: "buComp", label: "Bottom-Up C(n)", color: "#ff6b1a" },
+            { key: "nLogN", label: "n log₂ n", color: "#1d4ed8", dashed: true },
+          ],
+        },
+        resetZoom
+      );
+    } else {
+      dom.spaceChartHeading.textContent = "2. SKALABILITAS RUANG MEMORI S(n)";
+      dom.spaceChartLegend.innerHTML =
+        '<span><i class="dot dot-topdown"></i>Top-Down (n + log n)</span><span><i class="dot dot-bottomup"></i>Bottom-Up (n + 0 stack)</span>';
+      drawLineChart(
+        dom.spaceChart,
+        {
+          points: state.benchmarkPoints,
+          xLabel: "Ukuran Input N (jumlah sekuens)",
+          formatY: (v) => `${Math.round(v).toLocaleString("id-ID")} unit`,
+          series: [
+            { key: "tdSpace", label: "Ruang Top-Down", color: "#111111" },
+            { key: "buSpace", label: "Ruang Bottom-Up", color: "#ff6b1a" },
+          ],
+        },
+        resetZoom
+      );
+    }
   }
 
   function renderBenchmarkTable() {
@@ -516,17 +655,18 @@ MKALIVLGLVLLSVTVQGKVFERCELARTLKRLGMDGYRGISLANWMCLAKWESGYNTRATNYNAGDRSTDYGIFQINSR
         <td><strong>${formatInt(p.n)}</strong></td>
         <td><code>${p.tdMs.toFixed(4)}</code></td>
         <td><code>${p.buMs.toFixed(4)}</code></td>
-        <td>${formatInt(p.tdComp)}</td>
-        <td>${formatInt(p.buComp)}</td>
-        <td>${p.tdDepth}</td>
-        <td>${p.buPasses}</td>
-        <td>${formatInt(Math.round(p.nLogN))}</td>
+        <td>${formatInt(p.tdSpace)}</td>
+        <td>${formatInt(p.buSpace)}</td>
+        <td>${p.tdDepth} frame</td>
+        <td>${p.buPasses} pass</td>
+        <td>${formatInt(p.tdComp)} / ${formatInt(p.buComp)}</td>
       </tr>`
       )
       .join("");
   }
 
   function refreshVisualizerSample(randomize = false) {
+    if (!state.hasExecuted) return;
     const pool = state.filteredRecords;
     if (!pool || pool.length === 0) {
       visualizer.load([], state.ascending);
@@ -576,7 +716,7 @@ MKALIVLGLVLLSVTVQGKVFERCELARTLKRLGMDGYRGISLANWMCLAKWESGYNTRATNYNAGDRSTDYGIFQINSR
 
     if (slice.length === 0) {
       dom.sortedTableBody.innerHTML =
-        '<tr><td colspan="8" class="empty-cell">Tidak ada sekuens yang cocok dengan pencarian.</td></tr>';
+        '<tr><td colspan="8" style="text-align:center;padding:20px;color:#666;">Tidak ada sekuens yang cocok dengan pencarian.</td></tr>';
     } else {
       const frag = document.createDocumentFragment();
       slice.forEach((item, idx) => {
@@ -754,7 +894,6 @@ MKALIVLGLVLLSVTVQGKVFERCELARTLKRLGMDGYRGISLANWMCLAKWESGYNTRATNYNAGDRSTDYGIFQINSR
       }
       populateServerSelect(data.datasets || [], data.filename);
       dom.saveToDataBtn.textContent = `Tersimpan: data/${data.filename}`;
-      setStatusBadge(`data/${data.filename} (${formatInt(data.totalRows)})`, "ready");
     } catch (err) {
       dom.saveToDataBtn.disabled = false;
       dom.saveToDataBtn.textContent = "Simpan ke folder data/";
@@ -795,9 +934,7 @@ MKALIVLGLVLLSVTVQGKVFERCELARTLKRLGMDGYRGISLANWMCLAKWESGYNTRATNYNAGDRSTDYGIFQINSR
       await loadServerDataset(files[0].name);
     } catch (err) {
       setStatusBadge("SERVER LOKAL TERPUTUS", "error");
-      dom.correctnessBanner.className = "grid-row status-banner is-error";
-      dom.correctnessBanner.textContent =
-        "Gagal memuat dataset dari server. Pastikan menjalankan `python server.py` lalu buka http://127.0.0.1:8000 (atau unggah file langsung di atas).";
+      dom.activeSourceName.textContent = "Gagal memuat dari server (unggah manual tersedia)";
     }
   }
 
@@ -814,17 +951,29 @@ MKALIVLGLVLLSVTVQGKVFERCELARTLKRLGMDGYRGISLANWMCLAKWESGYNTRATNYNAGDRSTDYGIFQINSR
     }
   }
 
+  function bindChartZoomControls() {
+    attachChartInteractions(dom.timeChart, {
+      tooltipEl: dom.timeChartTooltip,
+      zoomLabelEl: dom.timeZoomBadge,
+      zoomInBtn: dom.timeZoomInBtn,
+      zoomOutBtn: dom.timeZoomOutBtn,
+      panLeftBtn: dom.timePanLeftBtn,
+      panRightBtn: dom.timePanRightBtn,
+      resetBtn: dom.timeResetBtn,
+    });
+
+    attachChartInteractions(dom.spaceChart, {
+      tooltipEl: dom.spaceChartTooltip,
+      zoomLabelEl: dom.spaceZoomBadge,
+      zoomInBtn: dom.spaceZoomInBtn,
+      zoomOutBtn: dom.spaceZoomOutBtn,
+      panLeftBtn: dom.spacePanLeftBtn,
+      panRightBtn: dom.spacePanRightBtn,
+      resetBtn: dom.spaceResetBtn,
+    });
+  }
+
   function bindEvents() {
-    dom.navModeBtns.forEach((btn) => {
-      btn.addEventListener("click", () => switchMode(btn.dataset.mode));
-    });
-
-    dom.topRunBtn.addEventListener("click", runSortingComparison);
-    dom.focusUploadBtn.addEventListener("click", () => {
-      dom.uploadSection.scrollIntoView({ behavior: "smooth", block: "start" });
-      dom.fileUploadInput.click();
-    });
-
     // Drag & Drop Zone
     dom.dropZone.addEventListener("click", () => dom.fileUploadInput.click());
     dom.dropZone.addEventListener("keydown", (e) => {
@@ -883,10 +1032,10 @@ MKALIVLGLVLLSVTVQGKVFERCELARTLKRLGMDGYRGISLANWMCLAKWESGYNTRATNYNAGDRSTDYGIFQINSR
       loadServerDataset(dom.serverFileSelect.value);
     });
 
-    dom.classFilterSelect.addEventListener("change", () => updateFilteredPool(true));
-    dom.sortOrderSelect.addEventListener("change", () => {
-      runSortingComparison();
-      refreshVisualizerSample(false);
+    dom.classFilterSelect.addEventListener("change", () => {
+      updateFilteredPool(true);
+      renderPodIdle(state.filteredRecords);
+      lockSimulationAndResults(`FILTER SIAP (${formatInt(state.filteredRecords.length)})`);
     });
 
     dom.sampleSizeSlider.addEventListener("input", () => {
@@ -902,12 +1051,12 @@ MKALIVLGLVLLSVTVQGKVFERCELARTLKRLGMDGYRGISLANWMCLAKWESGYNTRATNYNAGDRSTDYGIFQINSR
             ? state.filteredRecords.length
             : Number(btn.dataset.n);
         setSampleSize(val);
-        runSortingComparison();
       });
     });
 
-    dom.runSortBtn.addEventListener("click", runSortingComparison);
-    dom.runBenchmarkBtn.addEventListener("click", runScalingBenchmark);
+    dom.runSortBtn.addEventListener("click", () => executeSortingWorkflow(true));
+    dom.runBenchmarkBtn.addEventListener("click", () => runScalingBenchmark(true));
+    dom.spaceMetricSelect.addEventListener("change", () => renderCharts(true));
 
     // Visualizer controls
     dom.vizCountSelect.addEventListener("change", () => refreshVisualizerSample(false));
@@ -955,13 +1104,14 @@ MKALIVLGLVLLSVTVQGKVFERCELARTLKRLGMDGYRGISLANWMCLAKWESGYNTRATNYNAGDRSTDYGIFQINSR
     });
 
     window.addEventListener("resize", () => {
-      if (!dom.modeViews.lab.hidden) {
-        renderCharts();
+      if (state.hasExecuted) {
+        renderCharts(false);
       }
     });
   }
 
   function init() {
+    bindChartZoomControls();
     bindEvents();
     loadServerDatasetsList();
   }
